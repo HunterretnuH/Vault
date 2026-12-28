@@ -71,16 +71,17 @@ set_shell_to_bash:
     script: [ set_shell_to_bash.sh ]
 # Samba shares
 smb_share: {}
+
 smb_share_nas_gamepc:
-    script: [ enable_daemon_mnt_Remote_NAS_GamePC.sh ]
+    script: [ enable_daemon_NetworkManager-dispatcher.sh ]
 smb_share_nas_media_family:
-    script: [ enable_daemon_mnt_Remote_NAS_Media_Family.sh ]
+    script: [ enable_daemon_NetworkManager-dispatcher.sh ]
 smb_share_nas_media_general:
-    script: [ enable_daemon_mnt_Remote_NAS_Media_General.sh ]
+    script: [ enable_daemon_NetworkManager-dispatcher.sh ]
 smb_share_nas_storage:
-    script: [ enable_daemon_mnt_Remote_NAS_Storage.sh ]
+    script: [ enable_daemon_NetworkManager-dispatcher.sh ]
 smb_share_nas_wiki:
-    script: [ enable_daemon_mnt_Remote_NAS_Wiki.sh ]
+    script: [ enable_daemon_NetworkManager-dispatcher.sh ]
 smb_share_nas_wiki_work:
     script: [ enable_daemon_mnt_Remote_NAS_Wiki_DevWiki.sh, enable_daemon_mnt_Remote_NAS_Wiki_MmanWiki.sh ]
 # Custom machine packages

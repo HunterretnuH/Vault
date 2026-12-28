@@ -6,5 +6,5 @@ OnFailure=automount-restarter@%N.service
 What=//192.168.0.4/Family
 Where=/mnt/Remote/NAS/Media/Family
 Type=cifs
-Options=rw,credentials=/home/hunter/.smb-credentials/truenas-media-family,uid=1000,gid=1000,iocharset=utf8,file_mode=0770,dir_mode=0770
+Options=rw,credentials=/home/hunter/.smb-credentials/truenas-media-family,uid=1000,gid=1000,iocharset=utf8,file_mode=0770,dir_mode=0770,_netdev,soft
 TimeoutSec=30

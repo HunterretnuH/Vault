@@ -261,6 +261,25 @@ local function ctx_opts()
     return { auto_add_to_context = false }
 end
 
+-- Analogic to restore_claude_session
+local function restore_opencode_session()
+    local Config = require("agentic.config")
+    local Registry = require("agentic.session_registry")
+    local orig_provider, orig_current = Config.provider, Registry.current
+    Config.provider = "opencode-acp"
+    Registry.current = function()
+        return nil
+    end
+    local ok, err = pcall(require("agentic").restore_session)
+    Config.provider, Registry.current = orig_provider, orig_current
+    if not ok then
+        vim.notify(
+            "[agentic] OpenCode restore failed: " .. tostring(err),
+            vim.log.levels.ERROR
+        )
+    end
+end
+
 return {
     "carlos-algms/agentic.nvim",
     ---@type agentic.PartialUserConfig
@@ -306,6 +325,21 @@ return {
                 initial_model = "qwen3-coder-next",
                 default_thought_level = "low",
             },
+            -- "Yourself": me, the OpenCode agent running lan/coder (Qwen3.8 27B
+            -- LAN). `opencode acp` has no --model flag; the session model comes
+            -- from OpenCode's config for the session cwd. The global config
+            -- (~/.config/opencode/opencode.jsonc) pins `model: "lan/coder"` and
+            -- the lockdown policy only allows the `lan` provider, so this always
+            -- runs as lan/coder = me. `initial_model` pins it explicitly via ACP
+            -- (a no-op when it's already the default). Overrides the built-in
+            -- `opencode-acp` (same key) so the picker shows one OpenCode entry.
+            ["opencode-acp"] = {
+                name = "OpenCode (lan/coder) - me",
+                command = "opencode",
+                args = { "acp" },
+                env = {},
+                initial_model = "lan/coder",
+            },
         },
 
         -- Only list agents whose CLI is actually installed in the provider
@@ -348,20 +382,21 @@ return {
     },
     -- stylua: ignore
     keys = {
-        { "<leader>ii", function() require("agentic").toggle(ctx_opts()) end,                 desc = "Toggle chat",             mode = { "n", "v" } },
-        { "<leader>ic", toggle_lite_chat,                                                     desc = "Quick-ask chat (lite)",   mode = { "n" } },
-        { "<leader>in", function() require("agentic").new_session(ctx_opts()) end,            desc = "New session",             mode = { "n", "v" } },
-        { "<leader>iN", function() require("agentic").new_session_with_provider(ctx_opts()) end, desc = "New session (pick agent)", mode = { "n" } },
-        { "<leader>ia", function() require("agentic").add_selection_or_file_to_context() end, desc = "Add file/selection",      mode = { "n", "v" } },
-        { "<leader>irK", function() restore_kiro_session(true) end,                          desc = "Restore Kiro session (all dirs)", mode = { "n" } },
-        { "<leader>irk", function() restore_kiro_session() end,                               desc = "Restore Kiro session (cwd)", mode = { "n" } },
-        { "<leader>irr", function() require("agentic").restore_session() end,                 desc = "Restore session (native)", mode = { "n" } },
-        { "<leader>irc", restore_claude_session,                                              desc = "Restore Claude session (native)", mode = { "n" } },
-        { "<leader>is", function() require("agentic").select_session() end,                   desc = "Select session",          mode = { "n" } },
-        { "<leader>ip", function() require("agentic").switch_provider() end,                  desc = "Switch provider",         mode = { "n" } },
-        { "<leader>iL", function() require("agentic").rotate_layout() end,                     desc = "Rotate layout",           mode = { "n" } },
-        { "<leader>id", function() require("agentic").add_current_line_diagnostics() end,     desc = "Add line diagnostic",     mode = { "n" } },
-        { "<leader>iD", function() require("agentic").add_buffer_diagnostics() end,           desc = "Add all diagnostics",     mode = { "n" } },
+        { "<leader>ii", function() require("agentic").toggle(ctx_opts()) end,                    desc = "Toggle chat",                       mode = { "n", "v" } },
+        { "<leader>ic", toggle_lite_chat,                                                        desc = "Quick-ask chat (lite)",             mode = { "n" } },
+        { "<leader>in", function() require("agentic").new_session(ctx_opts()) end,               desc = "New session",                       mode = { "n", "v" } },
+        { "<leader>iN", function() require("agentic").new_session_with_provider(ctx_opts()) end, desc = "New session (pick agent)",          mode = { "n" } },
+        { "<leader>ia", function() require("agentic").add_selection_or_file_to_context() end,    desc = "Add file/selection",                mode = { "n", "v" } },
+        { "<leader>irK", function() restore_kiro_session(true) end,                              desc = "Restore Kiro session (all dirs)",   mode = { "n" } },
+        { "<leader>irk", function() restore_kiro_session() end,                                  desc = "Restore Kiro session (cwd)",        mode = { "n" } },
+        { "<leader>irr", function() require("agentic").restore_session() end,                    desc = "Restore session (native)",          mode = { "n" } },
+        { "<leader>irc", restore_claude_session,                                                 desc = "Restore Claude session (native)",   mode = { "n" } },
+        { "<leader>iro", restore_opencode_session,                                               desc = "Restore OpenCode session (native)", mode = { "n" } },
+        { "<leader>is", function() require("agentic").select_session() end,                      desc = "Select session",                    mode = { "n" } },
+        { "<leader>ip", function() require("agentic").switch_provider() end,                     desc = "Switch provider",                   mode = { "n" } },
+        { "<leader>iL", function() require("agentic").rotate_layout() end,                       desc = "Rotate layout",                     mode = { "n" } },
+        { "<leader>id", function() require("agentic").add_current_line_diagnostics() end,        desc = "Add line diagnostic",               mode = { "n" } },
+        { "<leader>iD", function() require("agentic").add_buffer_diagnostics() end,              desc = "Add all diagnostics",               mode = { "n" } },
     },
     init = function()
         -- Register the <leader>ir "Restore session" group label. This can't go

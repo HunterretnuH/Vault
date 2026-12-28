@@ -4,4 +4,5 @@ Description=automount restarter for %i
 [Service]
 Type=oneshot
 ExecStartPre=/usr/bin/sleep 10
+ExecStartPre=-/bin/sh -c '/usr/bin/umount -l "/$(/usr/bin/systemd-escape --unescape "%i" | sed "s|-|/|g")" 2>/dev/null || true'
 ExecStart=/usr/bin/systemctl restart %i.automount

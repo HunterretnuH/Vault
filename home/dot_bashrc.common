@@ -240,7 +240,11 @@
 
         local scripts
         if [[ "$OSTYPE" == "linux-gnu"* ]]; then
-            scripts=$(find "$path" "${ignore_expr[@]}" -type f -executable -print 2>/dev/null | sed "s|^$path/||")
+            ignore_expr=()
+            for d in "${ignore_dirs[@]}"; do
+                ignore_expr+=(-type d -name "$d" -prune -o)
+            done
+            scripts=$(find "$path" "${ignore_expr[@]}" -type f -executable -printf '%P\n' 2>/dev/null)
         elif [[ "$OSTYPE" == "darwin"* ]]; then
             if command -v fd &>/dev/null; then
                 # Build exclude flags using long format

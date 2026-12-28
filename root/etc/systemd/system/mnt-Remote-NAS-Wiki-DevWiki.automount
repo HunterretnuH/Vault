@@ -4,7 +4,7 @@ OnFailure=automount-restarter@%N.service
 
 # Network interface target dependancies `systemctl list-units --no-pager | grep net-device`
 After=sys-subsystem-net-devices-wg0.device
-Requisite=sys-subsystem-net-devices-wg0.device
+Wants=sys-subsystem-net-devices-wg0.device
 
 [Automount]
 Where=/mnt/Remote/NAS/Wiki/DevWiki

@@ -1,0 +1,10 @@
+ {{ $hasAnyShare := or
+  (index .features "smb_share_nas_gamepc")
+  (index .features "smb_share_nas_media_family")
+  (index .features "smb_share_nas_media_general")
+  (index .features "smb_share_nas_storage")
+  (index .features "smb_share_nas_wiki")
+}}
+{{ if not (and (index .features "smb_share") $hasAnyShare) }}
+99-nas-automounts
+{{ end }}

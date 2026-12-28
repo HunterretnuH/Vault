@@ -1,0 +1,46 @@
+#!/usr/bin/env bash
+set -euo pipefail
+
+action="${2:-}"
+if [[ "$action" != "up" && "$action" != "down" ]]; then
+  exit 0
+fi
+
+HOME_SSID="Lesniczowka"
+VPN_NAME="WGHome"
+
+NAS_AUTOMOUNTS=(
+{{- if (index .features "smb_share_nas_gamepc") }}
+  mnt-Remote-NAS-GamePC.automount
+{{- end }}
+{{- if (index .features "smb_share_nas_media_family") }}
+  mnt-Remote-NAS-Media-Family.automount
+{{- end }}
+{{- if (index .features "smb_share_nas_media_general") }}
+  mnt-Remote-NAS-Media-General.automount
+{{- end }}
+{{- if (index .features "smb_share_nas_storage") }}
+  mnt-Remote-NAS-Storage.automount
+{{- end }}
+{{- if (index .features "smb_share_nas_wiki") }}
+  mnt-Remote-NAS-Wiki.automount
+{{- end }}
+)
+
+NAS_MOUNTS=( "${NAS_AUTOMOUNTS[@]%.automount}.mount" )
+
+active_names="$(nmcli -g NAME con show --active 2>/dev/null || true)"
+
+if printf '%s\n' "$active_names" | grep -Fxq -e "$HOME_SSID" -e "$VPN_NAME"; then
+  if (( ${#NAS_AUTOMOUNTS[@]} > 0 )); then
+    systemctl start --no-block "${NAS_AUTOMOUNTS[@]}" || true
+  fi
+else
+  if (( ${#NAS_AUTOMOUNTS[@]} > 0 )); then
+    systemctl stop --no-block "${NAS_AUTOMOUNTS[@]}" || true
+  fi
+  findmnt -rn -o TARGET /mnt/Remote/NAS 2>/dev/null | sort -r | xargs -r umount -l 2>/dev/null || true
+  if (( ${#NAS_MOUNTS[@]} > 0 )); then
+    systemctl stop --no-block "${NAS_MOUNTS[@]}" || true
+  fi
+fi
