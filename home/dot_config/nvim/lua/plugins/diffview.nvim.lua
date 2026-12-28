@@ -5,12 +5,12 @@ return {
         local diffviewOpenCustom = function()
             local revision = vim.fn.input("Revision: ")
             local paths = vim.fn.input("Paths to check: ", vim.fn.getcwd() .. "/", "file")
-            vim.cmd("DiffviewOpen " .. revision .. " -- ", paths)
+            vim.cmd("DiffviewOpen " .. revision .. " -- " .. paths)
         end
 
         local diffviewFileHistoryCustom = function()
             local command = vim.fn.input("[paths] [options]: ")
-            vim.cmd("DiffviewOpen " .. command)
+            vim.cmd("DiffviewFileHistory " .. command)
         end
 
         return {

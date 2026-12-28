@@ -17,7 +17,11 @@ return {
         { "<tab>R", function() require("flash").treesitter_search() end, desc = "Treesitter Search",   mode = { "o", "x" } },
         { "<c-s>",  function() require("flash").toggle() end,            desc = "Toggle Flash Search", mode = { "c" } },
     },
-    config = function()
+    config = function(_, opts)
+        -- A custom `config` replaces lazy.nvim's default `require("flash").setup(opts)`,
+        -- so it must be called explicitly or `opts` (e.g. char.keys = {}) is ignored.
+        require("flash").setup(opts)
+
         -- Simple single-character search wrapper
         local function search_char(forward)
           local ok, key = pcall(vim.fn.getchar)

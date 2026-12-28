@@ -29,11 +29,92 @@
     vim.keymap.set({'n', 'i'}, '<C-q>', '<ESC>:q<CR>',       { desc = 'Quit',       silent = true })
     vim.keymap.set({'n'}, '<C-S-q>',    '<ESC>:q!<CR>',      { desc = 'Force Quit', silent = true })
 
-    --#2 Command-line window mappings
+    --#2 Command-line window (cmdwin) [Custom Command Window]
+    -- [Custom Command Window] START - related part: <C-e> in lua/plugins/blink.cmp.lua
+    -- `:` opens the cmdwin as a pop-up = cmdline with Normal/Insert modes
+    -- Pop-up: 1-line float where noice's cmdline popup is. Starts in Insert mode, <Esc> -> Normal mode.
+    -- <C-e>: pop-up <-> normal cmdwin (bottom split showing history), in Normal and Insert mode.
+    -- Close: <Esc> / q (Normal), <C-c> (Normal and Insert). <CR> executes (both modes). History: k/j.
+    -- Search (`/`, `?`, `q/`, `q?`): 'cedit' (<C-e>) opens the normal cmdwin; <C-e> there still switches to the pop-up.
+    local cmdwin = { win = nil, split_wo = {} } -- open cmdwin and its original (split) window options
+    local cmdwin_float_wo = {
+        winhighlight = 'Normal:NoiceCmdlinePopup,FloatBorder:NoiceCmdlinePopupBorder,FloatTitle:NoiceCmdlinePopupTitle',
+        number = false,
+        relativenumber = false,
+        signcolumn = 'no',
+        statuscolumn = '',
+    }
+
+    -- Undocumented (docs say cmdwin is always a full-width split), so pcall: it stays a split if this fails
+    local function cmdwin_to_float(win)
+        local width = math.min(math.max(60, math.floor(vim.o.columns * 0.5)), vim.o.columns - 4)
+        local ok = pcall(vim.api.nvim_win_set_config, win, {
+            relative = 'editor',
+            row = 2, -- noice "command_palette" preset puts its popup at row 3
+            col = math.floor((vim.o.columns - width) / 2),
+            width = width,
+            height = 1,
+            border = 'rounded',
+            title = ' Cmdline (' .. vim.fn.getcmdwintype() .. ') ',
+            title_pos = 'center',
+            zindex = 200,
+        })
+        if ok then
+            for name, value in pairs(cmdwin_float_wo) do vim.wo[win][name] = value end
+        end
+    end
+
+    local function cmdwin_to_split(win)
+        local ok = pcall(vim.api.nvim_win_set_config, win, { split = 'below', win = -1, height = vim.o.cmdwinheight })
+        if ok then
+            for name, value in pairs(cmdwin.split_wo) do vim.wo[win][name] = value end
+        end
+    end
+
+    local function cmdwin_toggle()
+        local blink = package.loaded['blink.cmp']
+        if blink and blink.is_menu_visible() then blink.hide() end -- menu is anchored to the old position
+        local win = vim.api.nvim_get_current_win()
+        if vim.api.nvim_win_get_config(win).relative == '' then cmdwin_to_float(win) else cmdwin_to_split(win) end
+    end
+
     local function cmd_window_mappings()
-        vim.keymap.set({'n'}, 'q', ':q<CR>', { buffer = true }) -- noremap <silent> : :
+        local win = vim.api.nvim_get_current_win()
+        cmdwin.win = win
+        for name in pairs(cmdwin_float_wo) do cmdwin.split_wo[name] = vim.wo[win][name] end
+        if vim.fn.getcmdwintype() == ':' then cmdwin_to_float(win) end -- only Ex commands start as the pop-up
+
+        local close = { buffer = true, desc = 'Close cmdline window' }
+        vim.keymap.set({'n'}, 'q',     '<Cmd>quit<CR>', close)
+        vim.keymap.set({'n'}, '<Esc>', '<Cmd>quit<CR>', close)
+        vim.keymap.set({'n'}, '<C-c>', '<Cmd>quit<CR>', close)
+        -- From Insert mode :quit only takes effect once Insert mode ends, hence the <Esc>
+        vim.keymap.set({'i'}, '<C-c>', '<Esc><Cmd>quit<CR>', close)
+        -- blink.cmp's Insert-mode <C-e> falls back to this in the cmdwin (see lua/plugins/blink.cmp.lua)
+        vim.keymap.set({'n', 'i'}, '<C-e>', cmdwin_toggle, { buffer = true, desc = 'Cmdline: pop-up <-> cmdwin' })
     end
     vim.api.nvim_create_autocmd( {"CmdwinEnter"}, { callback = cmd_window_mappings } )
+    vim.api.nvim_create_autocmd( {"CmdwinLeave"}, { callback = function() cmdwin.win = nil end } )
+
+    -- blink.cmp only uses its cmdline completion when win_gettype() == 'command', but a floating cmdwin
+    -- reports 'popup'. Report 'command' for the open cmdwin (affects Lua callers only).
+    local win_gettype = vim.fn.win_gettype
+    vim.fn.win_gettype = function(...)
+        local nr = ...
+        if cmdwin.win and (nr == cmdwin.win or ((nr == nil or nr == 0) and vim.api.nvim_get_current_win() == cmdwin.win)) then
+            return 'command'
+        end
+        return win_gettype(...)
+    end
+
+    if not vim.g.vscode then
+        -- Built-in `:` + 'cedit' (not `q:`), so counts (`3:` -> `:.,.+2`) and Visual ranges (`:'<,'>`) still work.
+        -- Inside the cmdwin `:` stays the plain cmdline (cmdwins can't be nested).
+        vim.keymap.set({'n', 'x'}, ':', function()
+            return vim.fn.getcmdwintype() == '' and ':' .. vim.o.cedit .. 'A' or ':'
+        end, { expr = true, desc = 'Cmdline pop-up (cmdwin)' })
+    end
+    -- [Custom Command Window] END
 
     --#2 Terminal mappings
     vim.keymap.set({'t'}, '<ESC><ESC>', '<C-\\><C-n>',       { desc = 'Exit terminal' })

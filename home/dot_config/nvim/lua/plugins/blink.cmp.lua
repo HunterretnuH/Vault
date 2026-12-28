@@ -7,6 +7,17 @@ return {
             preset = "super-tab",
             ["<C-j>"] = { "select_next", "fallback" },
             ["<C-k>"] = { "select_prev", "fallback" },
+            -- [Custom Command Window] START - main part: lua/config/keymaps.lua
+            -- In the CMD Window <C-e> switches pop-up <-> cmdwin instead of closing the menu
+            ["<C-e>"] = {
+                function(cmp)
+                    if vim.fn.getcmdwintype() == "" then
+                        return cmp.cancel()
+                    end
+                end,
+                "fallback",
+            },
+            -- [Custom Command Window] END
             -- Fix for Tab completion in CMD Window opening built-in completion
             ["<Tab>"] = {
                 function(cmp)

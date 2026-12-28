@@ -4,7 +4,9 @@
 # General Settings                                                            #{
 # ==============================================================================
 enable_audio_bell       no
-#shell_integration       no-cursor
+# no-cursor: kitty's bash integration appends \e[5 q (bar) to PS1, which
+# overrides the readline vi-mode cursor strings in ~/.inputrc on every redraw.
+shell_integration       enabled no-cursor
 confirm_os_window_close 2
 window_padding_width    4
 scrollback_lines        10000
@@ -50,6 +52,20 @@ background_opacity 0.95
 # #}
 
 # ==============================================================================
+# Cursor Trail                                                                #{
+# ==============================================================================
+# Native cursor animation (kitty >= 0.37), used instead of smear-cursor.nvim.
+cursor_trail                 3
+cursor_trail_decay           0.1 0.4
+cursor_trail_start_threshold 1
+
+# kitty resets the cursor to this default shape whenever a program enters the
+# alternate screen (less, man, htop...). Bar matches the shell's insert mode;
+# bash vi-mode (~/.inputrc) and nvim still set block explicitly where needed.
+cursor_shape                 beam
+# #}
+
+# ==============================================================================
 # Scrollback Pager Hook                                                       #{
 # ==============================================================================
 #scrollback_pager nvim -c ':write! ~/.local/share/nvim/scrollback.tmp' -c 'set nonumber' -c 'nmap q :q!<CR>' -c 'map <C-s> G?\❯<CR>ll:noh<CR>l' -c 'terminal tail -F -n 100001 ~/.local/share/nvim/scrollback.tmp' -c 'set modifiable'A
@@ -78,7 +94,6 @@ map ctrl+shift+/     no_op
 # ==============================================================================
 allow_remote_control yes
 listen_on unix:/tmp/kitty
-shell_integration enabled
 
 # kitty-scrollback.nvim Kitten alias
 action_alias kitty_scrollback_nvim kitten ~/.local/share/nvim/lazy/kitty-scrollback.nvim/python/kitty_scrollback_nvim.py

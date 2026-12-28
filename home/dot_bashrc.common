@@ -455,6 +455,7 @@ function E() {
 #--1 POWERLINE                      - starship
     export STARSHIP_CONFIG="$HOME/.config/starship/starship.toml"
     eval "$(starship init bash)"
+    PS0+='\e[5 q'   # reset cursor to default (bar) before each command runs
     #if [ "$TERM" != "linux" ]; then
     #    source "$MY_PROGRAMS_PATH/from_git/pureline/pureline" ~/.config/pureline/pureline.conf
     #fi

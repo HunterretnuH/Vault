@@ -243,6 +243,24 @@ local function restore_claude_session()
     end
 end
 
+-- ┌────────────────────────────────────────────────────────────────────────────┐
+-- │ NO AUTO-ADD OF CURRENT FILE                                                │
+-- └────────────────────────────────────────────────────────────────────────────┘
+-- agentic's open()/toggle()/new_session() (and new_session_with_provider(),
+-- which calls new_session()) run add_selection_or_file_to_session() unless
+-- `auto_add_to_context = false` is passed. There is NO global config option
+-- for this, so we pass it per call. In charwise/linewise visual mode we keep
+-- the default so the SELECTION is still added (agentic only falls back to the
+-- file when there is no selection). Use <leader>ia to add the file explicitly.
+-- (Mirrors CodeSelection.get_selected_text(), which only detects "v"/"V".)
+local function ctx_opts()
+    local mode = vim.fn.mode()
+    if mode == "v" or mode == "V" then
+        return nil
+    end
+    return { auto_add_to_context = false }
+end
+
 return {
     "carlos-algms/agentic.nvim",
     ---@type agentic.PartialUserConfig
@@ -330,10 +348,10 @@ return {
     },
     -- stylua: ignore
     keys = {
-        { "<leader>ii", function() require("agentic").toggle() end,                           desc = "Toggle chat",             mode = { "n", "v" } },
+        { "<leader>ii", function() require("agentic").toggle(ctx_opts()) end,                 desc = "Toggle chat",             mode = { "n", "v" } },
         { "<leader>ic", toggle_lite_chat,                                                     desc = "Quick-ask chat (lite)",   mode = { "n" } },
-        { "<leader>in", function() require("agentic").new_session() end,                      desc = "New session",             mode = { "n", "v" } },
-        { "<leader>iN", function() require("agentic").new_session_with_provider() end,        desc = "New session (pick agent)", mode = { "n" } },
+        { "<leader>in", function() require("agentic").new_session(ctx_opts()) end,            desc = "New session",             mode = { "n", "v" } },
+        { "<leader>iN", function() require("agentic").new_session_with_provider(ctx_opts()) end, desc = "New session (pick agent)", mode = { "n" } },
         { "<leader>ia", function() require("agentic").add_selection_or_file_to_context() end, desc = "Add file/selection",      mode = { "n", "v" } },
         { "<leader>irK", function() restore_kiro_session(true) end,                          desc = "Restore Kiro session (all dirs)", mode = { "n" } },
         { "<leader>irk", function() restore_kiro_session() end,                               desc = "Restore Kiro session (cwd)", mode = { "n" } },
